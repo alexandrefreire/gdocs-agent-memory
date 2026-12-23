@@ -1,0 +1,26 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "gdocs-agent-memory",
+  "displayName": "Google Docs Memory",
+  "version": "1.0.0",
+  "description": "Persistent cross-conversation memory backed by Google Docs, with active capture, archival storage, and scheduled memory dreaming consolidation.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Set up my Google Docs memory and load my active context",
+    "Remember my preferred tech stack and coding conventions for future sessions",
+    "Run a memory consolidation cycle to organize my inbox and archive stale entries"
+  ],
+  "author": {
+    "name": "Alexandre Freire",
+    "url": "https://github.com/alexandrefreire"
+  },
+  "repository": "https://github.com/alexandrefreire/gdocs-agent-memory",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "google-docs",
+    "dreaming",
+    "context",
+    "persistence"
+  ]
+}

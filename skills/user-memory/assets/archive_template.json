@@ -1,0 +1,160 @@
+[
+  {
+    "op": "set-default-style",
+    "font_family": "Roboto",
+    "font_size": 11,
+    "text_color": "#202124",
+    "line_spacing": 115
+  },
+  {
+    "op": "heading",
+    "text": "Antigravity Memory — Archive",
+    "level": "1",
+    "font_family": "Roboto",
+    "font_size": 26,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_below": 4
+  },
+  {
+    "op": "rich-text",
+    "font_family": "Roboto",
+    "font_size": 10,
+    "text_color": "#5f6368",
+    "runs": [
+      {
+        "text": "Tier: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "Memory Archive (Cold Storage)  •  ",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "Initialized: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "{{DATE}}",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto"
+      }
+    ]
+  },
+  {
+    "op": "rich-text",
+    "paragraph_bg_color": "#e8f0fe",
+    "font_family": "Roboto",
+    "font_size": 10,
+    "text_color": "#202124",
+    "runs": [
+      {
+        "text": "Archive Tier: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#1a73e8"
+      },
+      {
+        "text": "Long-term historical record of completed projects, superseded decisions, and retired context moved out of Active Memory during dreaming consolidation. Consulted on demand rather than loaded at every session start.",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#202124"
+      }
+    ]
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "Completed Projects & Historical Context",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "bullet-list",
+    "items": [
+      "(None archived yet)"
+    ],
+    "font_size": 11,
+    "text_color": "#202124",
+    "space_above": 4,
+    "space_below": 6
+  },
+  {
+    "op": "heading",
+    "text": "Superseded Preferences & Decisions",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "bullet-list",
+    "items": [
+      "(None archived yet)"
+    ],
+    "font_size": 11,
+    "text_color": "#202124",
+    "space_above": 4,
+    "space_below": 6
+  },
+  {
+    "op": "heading",
+    "text": "Dreaming Consolidation Log",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "insert-table",
+    "table_data": [
+      [
+        "Date",
+        "Promoted",
+        "Archived",
+        "Summary"
+      ],
+      [
+        "{{DATE}}",
+        "0",
+        "0",
+        "Initialized Google Docs Memory archive."
+      ]
+    ],
+    "table_header_bg_color": "#e8f0fe",
+    "table_header_text_color": "#1a73e8",
+    "table_header_bold": true,
+    "table_font_family": "Roboto",
+    "table_font_size": 10,
+    "table_col_widths": [
+      90,
+      75,
+      75,
+      260
+    ],
+    "table_border_color": "#dadce0",
+    "table_border_width": 0.5
+  }
+]

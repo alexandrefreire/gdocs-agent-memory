@@ -1,0 +1,186 @@
+[
+  {
+    "op": "set-default-style",
+    "font_family": "Roboto",
+    "font_size": 11,
+    "text_color": "#202124",
+    "line_spacing": 115
+  },
+  {
+    "op": "heading",
+    "text": "Antigravity Memory",
+    "level": "1",
+    "font_family": "Roboto",
+    "font_size": 26,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_below": 4
+  },
+  {
+    "op": "rich-text",
+    "font_family": "Roboto",
+    "font_size": 10,
+    "text_color": "#5f6368",
+    "runs": [
+      {
+        "text": "Tier: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "Active Memory  •  ",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "Initialized: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "{{DATE}}  •  ",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "Last Consolidated: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto"
+      },
+      {
+        "text": "{{DATE}}",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto"
+      }
+    ]
+  },
+  {
+    "op": "rich-text",
+    "paragraph_bg_color": "#e8f0fe",
+    "font_family": "Roboto",
+    "font_size": 10,
+    "text_color": "#202124",
+    "runs": [
+      {
+        "text": "Active Memory Tier: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#1a73e8"
+      },
+      {
+        "text": "High-signal cross-conversation context loaded at session start. New observations are appended to Recent Captures (Inbox) at the bottom of this document and periodically consolidated during dreaming cycles.",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#202124"
+      }
+    ]
+  },
+  {
+    "op": "horizontal-rule"
+  },
+  {
+    "op": "heading",
+    "text": "Profile & Preferences",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "bullet-list",
+    "items": [
+      "(None recorded yet)"
+    ],
+    "font_size": 11,
+    "text_color": "#202124",
+    "space_above": 4,
+    "space_below": 6
+  },
+  {
+    "op": "heading",
+    "text": "Projects & Context",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "bullet-list",
+    "items": [
+      "(None recorded yet)"
+    ],
+    "font_size": 11,
+    "text_color": "#202124",
+    "space_above": 4,
+    "space_below": 6
+  },
+  {
+    "op": "heading",
+    "text": "Decisions & Lessons",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "bullet-list",
+    "items": [
+      "(None recorded yet)"
+    ],
+    "font_size": 11,
+    "text_color": "#202124",
+    "space_above": 4,
+    "space_below": 6
+  },
+  {
+    "op": "heading",
+    "text": "Recent Captures (Inbox)",
+    "level": "2",
+    "font_family": "Roboto",
+    "font_size": 16,
+    "bold": true,
+    "text_color": "#1a73e8",
+    "space_above": 16,
+    "space_below": 6
+  },
+  {
+    "op": "rich-text",
+    "paragraph_bg_color": "#fef7e0",
+    "font_family": "Roboto",
+    "font_size": 10,
+    "text_color": "#202124",
+    "runs": [
+      {
+        "text": "Inbox Queue: ",
+        "bold": true,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#b06000"
+      },
+      {
+        "text": "Append new session captures directly below this box as timestamped bullet items — e.g., [YYYY-MM-DD] Concise durable observation. Dreaming consolidation promotes durable items into the sections above and clears this queue.",
+        "bold": false,
+        "italic": false,
+        "font_family": "Roboto",
+        "text_color": "#202124"
+      }
+    ]
+  }
+]

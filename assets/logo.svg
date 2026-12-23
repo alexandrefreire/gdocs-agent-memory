@@ -1,0 +1,15 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <title>Google Docs Memory</title>
+  <!-- Document sheet with ~11% vertical padding, legible on both light and dark themes -->
+  <path d="M32 14H78L104 40V104C104 109.523 99.5228 114 94 114H32C26.4772 114 22 109.523 22 104V24C22 18.4772 26.4772 14 32 14Z" fill="#1A73E8" stroke="#8AB4F8" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Folded top-right document corner -->
+  <path d="M78 14V32C78 36.4183 81.5817 40 86 40H104L78 14Z" fill="#AECBFA"/>
+  <!-- Structured memory lines -->
+  <rect x="36" y="50" width="40" height="6" rx="3" fill="#FFFFFF"/>
+  <rect x="36" y="64" width="54" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="36" y="78" width="34" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="36" y="92" width="24" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.75"/>
+  <!-- Dreaming / active memory sparkle accent -->
+  <path d="M84 74C84.7 80.8 87.2 83.3 94 84C87.2 84.7 84.7 87.2 84 94C83.3 87.2 80.8 84.7 74 84C80.8 83.3 83.3 80.8 84 74Z" fill="#FBBC04"/>
+  <circle cx="92" cy="96" r="2.5" fill="#FDE293"/>
+</svg>
