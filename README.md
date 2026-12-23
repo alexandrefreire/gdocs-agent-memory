@@ -4,6 +4,8 @@ Persistent, human-editable, cross-conversation memory for AI coding agents — b
 
 Ships as a dual **Agent Skill** (`skills/user-memory`) and **Antigravity Plugin** (`plugin.json` + `rules/AGENTS.md` + `skills/user-memory`) using pure Python 3.10+ standard library (`0` third-party `pip` packages).
 
+*by Alexandre Freire Kawakami - December 24th 2027*
+
 ---
 
 ## Why Google Docs Memory?
