@@ -390,6 +390,212 @@ class TestRepoZeroPIIAndSecrets(unittest.TestCase):
             f"Hygiene violations detected in repository files: {all_violations}",
         )
 
+        expected_files = {
+            "skills/user-memory/SKILL.md",
+            "skills/user-memory/references/dreaming.md",
+            "rules/AGENTS.md",
+            "README.md",
+            "tests/eval_scenarios.md",
+            ".github/workflows/ci.yml",
+        }
+        present_files = {
+            str(p.relative_to(REPO_ROOT)) for p in iter_repo_files()
+        }
+        missing = expected_files - present_files
+        self.assertEqual(
+            missing,
+            set(),
+            f"Expected documentation/CI files missing from hygiene scan: {sorted(missing)}",
+        )
+
+
+def parse_simple_frontmatter(markdown_text: str) -> tuple[str, dict[str, str], str]:
+    """Parse leading YAML frontmatter using stdlib only; return (raw_block, fields, body)."""
+    match = re.match(r"^---\n(.*?)\n---\n(.*)$", markdown_text, re.DOTALL)
+    if not match:
+        raise ValueError("Missing valid YAML frontmatter delimited by '---'")
+    raw_yaml, body = match.group(1), match.group(2)
+    fields: dict[str, str] = {}
+    for raw_line in raw_yaml.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ":" not in line:
+            raise ValueError(f"Unsupported YAML frontmatter line: {raw_line!r}")
+        key, val = line.split(":", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+            val = val[1:-1]
+        fields[key] = val
+    return f"---\n{raw_yaml}\n---", fields, body
+
+
+class TestSkillDocsAndCI(unittest.TestCase):
+    def test_skill_md_frontmatter_word_budget_and_references(self):
+        skill_path = REPO_ROOT / "skills" / "user-memory" / "SKILL.md"
+        self.assertTrue(skill_path.is_file(), "skills/user-memory/SKILL.md must exist")
+        content = skill_path.read_text(encoding="utf-8")
+
+        raw_frontmatter, fields, body = parse_simple_frontmatter(content)
+        self.assertLessEqual(
+            len(raw_frontmatter),
+            1024,
+            "SKILL.md YAML frontmatter must be <= 1024 characters",
+        )
+        self.assertEqual(fields.get("name"), "user-memory")
+
+        description = fields.get("description", "")
+        self.assertTrue(
+            description.startswith("Use when"),
+            f"SKILL.md description must start with 'Use when', got: {description!r}",
+        )
+        self.assertLessEqual(
+            len(description),
+            500,
+            f"SKILL.md description must be <= 500 chars, got {len(description)}",
+        )
+        # Description must contain triggering conditions only, never workflow shortcuts
+        for forbidden_workflow_token in (
+            "memory_ctl.py",
+            "--init-if-missing",
+            "check-inbox",
+            "gdocs",
+            "gdrive",
+        ):
+            self.assertNotIn(
+                forbidden_workflow_token,
+                description,
+                f"SKILL.md description must not leak workflow summary token: {forbidden_workflow_token}",
+            )
+
+        word_count = len(content.split())
+        self.assertGreater(word_count, 50, "SKILL.md should not be trivially empty")
+        self.assertLess(
+            word_count,
+            200,
+            f"SKILL.md total word count must be < 200 words, got {word_count}",
+        )
+
+        self.assertIn("python3 ", body)
+        self.assertIn("scripts/memory_ctl.py", body)
+        self.assertIn("read --init-if-missing", body)
+        self.assertIn("append --category", body)
+        self.assertIn("Saved to memory:", body)
+        self.assertIn("references/dreaming.md", body)
+
+        # Ensure bundled script is never invoked directly without python3 interpreter
+        invocations = list(
+            re.finditer(
+                r"([^\s`'\"()]*scripts/memory_ctl\.py)\s+(resolve|init|read|append|check-inbox)\b",
+                body,
+            )
+        )
+        self.assertGreaterEqual(
+            len(invocations),
+            2,
+            "SKILL.md must show concrete memory_ctl.py command invocations",
+        )
+        bare_invocations = []
+        for match in invocations:
+            line_start = body.rfind("\n", 0, match.start()) + 1
+            prefix_on_line = body[line_start : match.start()]
+            if not re.search(r"\bpython3\s+$", prefix_on_line):
+                bare_invocations.append(match.group(0))
+        self.assertEqual(
+            bare_invocations,
+            [],
+            f"SKILL.md must invoke memory_ctl.py via python3, found bare invocations: {bare_invocations}",
+        )
+
+    def test_dreaming_reference_uses_dynamic_resolution_and_fast_exit(self):
+        dreaming_path = (
+            REPO_ROOT / "skills" / "user-memory" / "references" / "dreaming.md"
+        )
+        self.assertTrue(
+            dreaming_path.is_file(),
+            "skills/user-memory/references/dreaming.md must exist",
+        )
+        content = dreaming_path.read_text(encoding="utf-8")
+        self.assertIn("memory_ctl.py check-inbox --json", content)
+        self.assertIn("has_pending", content)
+        self.assertIn("memory_ctl.py resolve --json", content)
+        self.assertIn("active_tab_id", content)
+        self.assertIn("archive_tab_id", content)
+        self.assertIn("Dreaming Consolidation Log", content)
+        self.assertIn("gdocs mutate", content)
+
+    def test_plugin_rules_agents_md_exists_and_enforces_lifecycle(self):
+        rules_path = REPO_ROOT / "rules" / "AGENTS.md"
+        self.assertTrue(rules_path.is_file(), "rules/AGENTS.md must exist")
+        raw_bytes = rules_path.read_bytes()
+        self.assertLess(
+            len(raw_bytes),
+            24000,
+            "rules/AGENTS.md must stay well within Antigravity 24KB per-rule cap",
+        )
+        content = raw_bytes.decode("utf-8")
+        self.assertIn("user-memory", content)
+        self.assertIn("Session Start", content)
+        self.assertIn("Continuous Capture", content)
+        self.assertIn("Saved to memory:", content)
+        self.assertIn("Secret", content)
+
+    def test_readme_covers_install_prereqs_architecture_and_tests(self):
+        readme_path = REPO_ROOT / "README.md"
+        self.assertTrue(readme_path.is_file(), "README.md must exist")
+        content = readme_path.read_text(encoding="utf-8")
+
+        for required_snippet in (
+            "npx skills add alexandrefreire/gdocs-agent-memory",
+            "agy plugin install",
+            "Customizations",
+            "gdocs",
+            "gdrive",
+            "ANTIGRAVITY_MEMORY_DOC_ID",
+            "Active Memory",
+            "Dream Archive",
+            "python3 -m unittest discover -s tests -v",
+        ):
+            self.assertIn(
+                required_snippet,
+                content,
+                f"README.md must document {required_snippet!r}",
+            )
+
+    def test_eval_scenarios_exists_and_covers_core_behaviors(self):
+        eval_path = REPO_ROOT / "tests" / "eval_scenarios.md"
+        self.assertTrue(
+            eval_path.is_file(), "tests/eval_scenarios.md must exist"
+        )
+        content = eval_path.read_text(encoding="utf-8")
+        for required_topic in (
+            "read --init-if-missing",
+            "append --category",
+            "Saved to memory:",
+            "check-inbox --json",
+            "Secret",
+        ):
+            self.assertIn(
+                required_topic,
+                content,
+                f"tests/eval_scenarios.md must cover {required_topic!r}",
+            )
+
+    def test_github_actions_ci_workflow_runs_python_matrix(self):
+        ci_path = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+        self.assertTrue(ci_path.is_file(), ".github/workflows/ci.yml must exist")
+        content = ci_path.read_text(encoding="utf-8")
+        self.assertIn("ubuntu-latest", content)
+        for py_ver in ("3.10", "3.11", "3.12"):
+            self.assertIn(
+                py_ver,
+                content,
+                f"CI matrix must include Python {py_ver}",
+            )
+        self.assertIn("python3 -m unittest discover -s tests -v", content)
+
 
 if __name__ == "__main__":
     unittest.main()
+
