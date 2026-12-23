@@ -56,9 +56,24 @@ SEMVER_RE = re.compile(
 )
 
 GDOC_ID_RE = re.compile(r"\b1[A-Za-z0-9_-]{42,44}\b")
+GDOC_TAB_ID_RE = re.compile(
+    r"(?<![A-Za-z0-9_.-])t\.(?!0(?![A-Za-z0-9_-]))[a-z0-9]{8,20}(?![A-Za-z0-9_(-])",
+    re.IGNORECASE,
+)
 CPF_RE = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 CNPJ_RE = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
-GMAIL_RE = re.compile(r"@[g]mail\.com\b", re.IGNORECASE)
+EMAIL_RE = re.compile(
+    r"(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b"
+)
+SCOPED_PKG_PREFIX_RE = re.compile(r"@[A-Za-z0-9._-]+/$")
+VERSION_SPEC_DOMAIN_RE = re.compile(r"^\d+(?:\.\d+)*\.")
+
+ALLOWED_EMAIL_DOMAINS = {
+    "example.com",
+    "example.org",
+    "example.net",
+    "users.noreply.github.com",
+}
 
 SECRET_PREFIXES = (
     "".join(("sk-", "live-")),
@@ -83,9 +98,17 @@ def scan_text_for_hygiene_violations(text: str) -> list[str]:
 
     for match in GDOC_ID_RE.finditer(text):
         token = match.group(0)
-        if "MOCK" in token.upper():
+        upper_token = token.upper()
+        if "MOCK" in upper_token or "EXAMPLE" in upper_token:
             continue
         violations.append(f"hardcoded Google Doc ID pattern: {token[:8]}...")
+
+    for match in GDOC_TAB_ID_RE.finditer(text):
+        token = match.group(0)
+        upper_token = token.upper()
+        if "MOCK" in upper_token or "EXAMPLE" in upper_token:
+            continue
+        violations.append(f"hardcoded Google Docs tab ID pattern: {token[:6]}...")
 
     if CPF_RE.search(text):
         violations.append("Brazilian CPF pattern")
@@ -93,8 +116,20 @@ def scan_text_for_hygiene_violations(text: str) -> list[str]:
     if CNPJ_RE.search(text):
         violations.append("Brazilian CNPJ pattern")
 
-    if GMAIL_RE.search(text):
-        violations.append("personal gmail domain address")
+    for match in EMAIL_RE.finditer(text):
+        local_part, domain = match.group(1), match.group(2)
+        if local_part.startswith(".") or local_part.endswith("."):
+            continue
+        if domain.startswith((".", "-")) or ".." in domain:
+            continue
+        if SCOPED_PKG_PREFIX_RE.search(text[: match.start()]):
+            continue
+        if VERSION_SPEC_DOMAIN_RE.match(domain):
+            continue
+        normalized_domain = domain.lower()
+        if normalized_domain in ALLOWED_EMAIL_DOMAINS:
+            continue
+        violations.append(f"non-allowlisted email domain: {normalized_domain}")
 
     for prefix in SECRET_PREFIXES:
         if prefix in text:
@@ -276,28 +311,66 @@ class TestMemoryTemplates(unittest.TestCase):
 class TestRepoZeroPIIAndSecrets(unittest.TestCase):
     def test_scanner_detects_synthetic_violations_and_allows_mocks(self):
         fake_doc_id = "1" + ("aB3_xY9-" * 5) + "zQ12"
+        fake_tab_id = "t." + "iqg1w3dc9q0"
+        fake_tab_id_mixed = "t." + "AbCdEf123456"
         fake_cpf = ".".join(("123", "456", "789")) + "-00"
         fake_cnpj = ".".join(("12", "345", "678")) + "/0001-99"
         fake_gmail = "example.user" + "@" + "gmail" + ".com"
+        fake_corp_email = "alice.dev" + "@" + "acme-corp.io"
+        fake_br_email = "contato" + "@" + "empresa.com.br"
         fake_ghp = "gh" + "p_" + ("x" * 36)
         fake_sk = "sk-" + "live-" + ("y" * 24)
         fake_aiza = "AI" + "za" + ("z" * 35)
         fake_pem = "-----" + "BEGIN" + " PRIVATE KEY-----"
 
         self.assertTrue(scan_text_for_hygiene_violations(fake_doc_id))
+        self.assertTrue(scan_text_for_hygiene_violations(fake_tab_id))
+        self.assertTrue(scan_text_for_hygiene_violations(f"?tab={fake_tab_id_mixed}#heading=h.1"))
         self.assertTrue(scan_text_for_hygiene_violations(fake_cpf))
         self.assertTrue(scan_text_for_hygiene_violations(fake_cnpj))
         self.assertTrue(scan_text_for_hygiene_violations(fake_gmail))
+        self.assertTrue(scan_text_for_hygiene_violations(fake_corp_email))
+        self.assertTrue(scan_text_for_hygiene_violations(f"<mailto:{fake_br_email}>"))
         self.assertTrue(scan_text_for_hygiene_violations(fake_ghp))
         self.assertTrue(scan_text_for_hygiene_violations(fake_sk))
         self.assertTrue(scan_text_for_hygiene_violations(fake_aiza))
         self.assertTrue(scan_text_for_hygiene_violations(fake_pem))
 
-        # Synthetic test placeholders must be allowed
+        # Synthetic test placeholders, default t.0 tab, safe email domains, and non-emails must be allowed
         self.assertEqual(scan_text_for_hygiene_violations("DOC_ID_MOCK_123"), [])
         self.assertEqual(
             scan_text_for_hygiene_violations("1MOCK_DOC_ID_" + ("0" * 31)), []
         )
+        self.assertEqual(scan_text_for_hygiene_violations("t.0"), [])
+        self.assertEqual(scan_text_for_hygiene_violations("t.mocktab1234"), [])
+        self.assertEqual(scan_text_for_hygiene_violations("t.alpha1mock"), [])
+        self.assertEqual(scan_text_for_hygiene_violations("t.exampletab99"), [])
+        self.assertEqual(scan_text_for_hygiene_violations("t.splitlines()"), [])
+        self.assertEqual(scan_text_for_hygiene_violations("ET.fromstring(raw)"), [])
+
+        for safe_email in (
+            "jane" + "@" + "example.com",
+            "bob" + "@" + "example.org",
+            "carol" + "@" + "example.net",
+            "12345+octocat" + "@" + "users.noreply.github.com",
+        ):
+            self.assertEqual(
+                scan_text_for_hygiene_violations(safe_email),
+                [],
+                f"Expected safe placeholder email to be allowed: {safe_email}",
+            )
+
+        for non_email in (
+            "@unittest.mock.patch",
+            "@scope/pkg@1.2.3",
+            "@angular/core@next.major",
+            "react@18.3.canary",
+        ):
+            self.assertEqual(
+                scan_text_for_hygiene_violations(non_email),
+                [],
+                f"Expected non-email string not to false-positive: {non_email}",
+            )
 
     def test_all_repo_files_contain_zero_pii_or_secrets(self):
         scanned = 0
