@@ -462,6 +462,7 @@ def init_memory_doc(
 
     doc_id: str | None = None
     doc_url: str | None = None
+    newly_created_doc = False
 
     if env_doc_id:
         doc_id = env_doc_id
@@ -472,6 +473,7 @@ def init_memory_doc(
             doc_id, doc_url = existing
         else:
             create_proc = run_cli("gdocs", ["mutate", "create", "--title", title, "--json"])
+            newly_created_doc = True
             doc_id, doc_url = _parse_created_doc_id(create_proc.stdout)
             if not doc_id:
                 fallback_found = search_memory_doc_in_drive(title=title)
@@ -512,7 +514,15 @@ def init_memory_doc(
         )
 
     if created_active:
-        _apply_template_batch(doc_id, active_tab_id, ACTIVE_TEMPLATE_PATH, effective_date)
+        should_template_active = newly_created_doc
+        if not newly_created_doc:
+            existing_read = run_cli(
+                "gdocs",
+                ["readonly", "read", doc_id, "--tab", active_tab_id, "--comments=false"],
+            )
+            should_template_active = not bool(existing_read.stdout.strip())
+        if should_template_active:
+            _apply_template_batch(doc_id, active_tab_id, ACTIVE_TEMPLATE_PATH, effective_date)
     if created_archive:
         _apply_template_batch(doc_id, archive_tab_id, ARCHIVE_TEMPLATE_PATH, effective_date)
 

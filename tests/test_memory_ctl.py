@@ -945,6 +945,98 @@ class MemoryCtlTestCase(unittest.TestCase):
         new_cached = json.loads(self.cache_path.read_text(encoding="utf-8"))
         self.assertNotEqual(new_cached["doc_id"], first_doc_id)
 
+    def test_init_preserves_non_empty_existing_single_tab_doc_and_templates_empty_one(self) -> None:
+        populated_doc_id = "1MOCK_EXISTING_POPULATED_" + ("5" * 20)
+        legacy_content = "# Legacy Memory Notes\n\n* Prefers dark mode in all editors\n* Project codename Helios\n"
+        self.write_state(
+            {
+                "auth_ok": True,
+                "list_tabs_shape": "flat",
+                "files": [
+                    {
+                        "id": populated_doc_id,
+                        "name": "Antigravity Memory",
+                        "mimeType": "application/vnd.google-apps.document",
+                        "trashed": False,
+                        "tabs": [
+                            {
+                                "tabId": "t.0",
+                                "title": "Tab 1",
+                                "index": 0,
+                                "content": legacy_content,
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+
+        init_res = self.run_ctl("init", "--json")
+        self.assertEqual(init_res.returncode, 0, f"stderr={init_res.stderr}")
+        meta = json.loads(init_res.stdout)
+        self.assertEqual(meta["doc_id"], populated_doc_id)
+        self.assertEqual(meta["active_tab_id"], "t.0")
+        self.assertNotEqual(meta["archive_tab_id"], "t.0")
+
+        # Verify zero batch --replace-all calls targeted the pre-existing populated Active Memory tab
+        active_replace_calls = [
+            c
+            for c in self.read_calls()
+            if c["tool"] == "gdocs"
+            and c["argv"][:2] == ["mutate", "batch"]
+            and "--replace-all" in c["argv"]
+            and "t.0" in c["argv"]
+        ]
+        self.assertEqual(
+            active_replace_calls,
+            [],
+            "init must NOT run --replace-all on a pre-existing populated single-tab Doc",
+        )
+
+        # Existing user content in Active Memory must remain completely intact
+        active_read = self.run_ctl("read", "--tab", "active")
+        self.assertEqual(active_read.returncode, 0, f"stderr={active_read.stderr}")
+        self.assertIn("Legacy Memory Notes", active_read.stdout)
+        self.assertIn("Project codename Helios", active_read.stdout)
+
+        # Newly created Dream Archive tab must be templated normally
+        archive_read = self.run_ctl("read", "--tab", "archive")
+        self.assertEqual(archive_read.returncode, 0, f"stderr={archive_read.stderr}")
+        self.assertIn("Antigravity Memory — Archive", archive_read.stdout)
+
+        # Conversely, a pre-existing 1-tab Doc whose Tab 1 is empty MUST still get templated
+        if self.cache_path.exists():
+            self.cache_path.unlink()
+        empty_doc_id = "1MOCK_EXISTING_EMPTY_" + ("6" * 24)
+        self.write_state(
+            {
+                "auth_ok": True,
+                "list_tabs_shape": "flat",
+                "files": [
+                    {
+                        "id": empty_doc_id,
+                        "name": "Antigravity Memory",
+                        "mimeType": "application/vnd.google-apps.document",
+                        "trashed": False,
+                        "tabs": [
+                            {
+                                "tabId": "t.0",
+                                "title": "Tab 1",
+                                "index": 0,
+                                "content": "   \n",
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+
+        empty_init = self.run_ctl("init", "--json")
+        self.assertEqual(empty_init.returncode, 0, f"stderr={empty_init.stderr}")
+        empty_active_read = self.run_ctl("read", "--tab", "active")
+        self.assertEqual(empty_active_read.returncode, 0)
+        self.assertIn("Recent Captures (Inbox)", empty_active_read.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
